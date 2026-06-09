@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>robots.txt Tester — is this URL allowed for Googlebot &amp; AI crawlers?</title>
+<meta name="description" content="Free, open-source robots.txt tester. Google retired its tester in 2023 — this rebuilds it with RFC 9309 matching. Test any URL against Googlebot, GPTBot, ClaudeBot, PerplexityBot and more." />
+<style>
+  :root{
+    --bg:#0d1117; --surface:#161b22; --surface2:#1c2230; --border:#2a313c;
+    --text:#e6edf3; --muted:#8b949e; --accent:#3b82f6;
+    --green:#3fb950; --green-bg:rgba(63,185,80,.12);
+    --red:#f85149; --red-bg:rgba(248,81,73,.12);
+    --amber:#d29922;
+    --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+    --sans:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;line-height:1.5}
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  code{font-family:var(--mono);background:var(--surface2);padding:1px 5px;border-radius:4px;font-size:.85em}
+  header{border-bottom:1px solid var(--border);padding:22px 24px}
+  .wrap{max-width:1180px;margin:0 auto}
+  header h1{margin:0;font-size:20px;font-weight:700;letter-spacing:-.01em}
+  header h1 .bot{color:var(--accent)}
+  header p{margin:6px 0 0;color:var(--muted);font-size:13px;max-width:780px}
+  header .badges{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;font-size:11px}
+  header .badge{background:var(--surface2);border:1px solid var(--border);border-radius:999px;padding:3px 10px;color:var(--muted)}
+  main{max-width:1180px;margin:0 auto;padding:24px;display:grid;grid-template-columns:380px 1fr;gap:24px}
+  @media(max-width:860px){main{grid-template-columns:1fr}}
+  .panel{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px}
+  label{display:block;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);margin:14px 0 6px}
+  label:first-of-type{margin-top:0}
+  input[type=text],select,textarea{width:100%;background:var(--surface2);border:1px solid var(--border);
+    border-radius:8px;padding:9px 11px;color:var(--text);font-size:13px;font-family:var(--sans);outline:none}
+  input:focus,select:focus,textarea:focus{border-color:var(--accent)}
+  textarea{font-family:var(--mono);font-size:12px;min-height:220px;resize:vertical;line-height:1.55}
+  .label-row{display:flex;align-items:center;justify-content:space-between}
+  .mini-btn{font-size:11px;padding:4px 10px;background:var(--surface2);border:1px solid var(--border);
+    border-radius:6px;color:var(--accent);cursor:pointer;font-family:var(--sans);text-transform:none;letter-spacing:0;font-weight:500}
+  .mini-btn:hover{border-color:var(--accent)}
+  .mini-btn:disabled{opacity:.5;cursor:default}
+  .btn-row{display:flex;gap:10px;margin-top:16px}
+  .btn{flex:1;padding:11px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);
+    color:var(--text);font-size:13px;font-weight:600;cursor:pointer;font-family:var(--sans)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn:hover{filter:brightness(1.1)}
+  .btn:disabled{opacity:.6;cursor:default}
+  .status{font-size:11px;color:var(--muted);margin-top:8px;min-height:14px;font-family:var(--mono)}
+  .err{color:var(--red);font-size:12px;margin-top:10px;min-height:14px}
+  /* results */
+  .empty{color:var(--muted);text-align:center;padding:60px 20px}
+  .empty svg{opacity:.25;margin-bottom:14px}
+  .empty h2{color:var(--text);font-size:16px;margin:0 0 8px}
+  .empty p{margin:6px auto;max-width:520px;font-size:13px}
+  .verdict{display:flex;align-items:center;gap:14px;border-radius:10px;padding:16px 18px;border:1px solid}
+  .verdict .tag{font-size:22px;font-weight:800;letter-spacing:.5px}
+  .verdict.ok{background:var(--green-bg);border-color:var(--green)}
+  .verdict.ok .tag{color:var(--green)}
+  .verdict.no{background:var(--red-bg);border-color:var(--red)}
+  .verdict.no .tag{color:var(--red)}
+  .reason{font-size:13px;margin:14px 0;line-height:1.55}
+  .urlbar{background:var(--surface2);border-radius:8px;padding:10px 12px;font-size:12px;word-break:break-all;font-family:var(--mono)}
+  .urlbar .k{color:var(--muted)}
+  h3.sec{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin:20px 0 8px}
+  table{width:100%;border-collapse:collapse;font-size:12.5px;border:1px solid var(--border);border-radius:8px;overflow:hidden}
+  th{background:var(--surface2);text-align:left;padding:7px 11px;font-size:10.5px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted)}
+  td{padding:7px 11px;border-top:1px solid var(--border);font-family:var(--mono)}
+  tr.win{background:var(--green-bg)}
+  tr.win.blocked{background:var(--red-bg)}
+  td.allow{color:var(--green)}
+  td.disallow{color:var(--red)}
+  .pill{display:inline-block;font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px}
+  .pill.ok{background:var(--green-bg);color:var(--green)}
+  .pill.no{background:var(--red-bg);color:var(--red)}
+  .hint{font-size:11px;color:var(--muted);margin:8px 0 0}
+  .warn{background:rgba(210,153,34,.08);border-left:3px solid var(--amber);border-radius:8px;padding:11px 13px;margin-top:18px}
+  .warn .h{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--amber);margin-bottom:6px}
+  .warn div{font-size:12.5px;line-height:1.5}
+  footer{border-top:1px solid var(--border);padding:18px 24px;color:var(--muted);font-size:12px;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>🤖 <span class="bot">robots.txt</span> Tester</h1>
+    <p>Google retired its robots.txt Tester in 2023. This is an open-source rebuild with faithful
+       <a href="https://datatracker.ietf.org/doc/html/rfc9309" target="_blank" rel="noopener">RFC 9309</a>
+       matching — most-specific user-agent group wins, longest path pattern wins, ties go to Allow, and
+       <code>*</code>/<code>$</code> wildcards are honoured. Test any URL against search <em>and</em> AI crawlers.</p>
+    <div class="badges">
+      <span class="badge">No tracking · no API keys</span>
+      <span class="badge">Googlebot · Bingbot</span>
+      <span class="badge">GPTBot · ClaudeBot · PerplexityBot</span>
+      <span class="badge">Single test + all-bots matrix</span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="panel">
+    <label>Test URL</label>
+    <input type="text" id="url" placeholder="https://example.com/some/page" />
+
+    <label>User-agent (for single test)</label>
+    <select id="ua">
+      <optgroup label="Search engines">
+        {% for ua in search_uas %}<option value="{{ ua }}">{{ ua }}</option>{% endfor %}
+      </optgroup>
+      <optgroup label="AI crawlers">
+        {% for ua in ai_uas %}<option value="{{ ua }}">{{ ua }}</option>{% endfor %}
+      </optgroup>
+      <option value="*">* (any other bot)</option>
+      <option value="__custom">Custom…</option>
+    </select>
+    <input type="text" id="ua-custom" placeholder="custom user-agent token" style="display:none;margin-top:8px" />
+
+    <div class="label-row">
+      <label style="margin-bottom:0">robots.txt</label>
+      <button class="mini-btn" id="fetch-btn" onclick="fetchRobots()">Fetch from URL's domain</button>
+    </div>
+    <textarea id="robots" placeholder="Paste robots.txt here, or click Fetch to pull it live from the test URL's domain.&#10;&#10;Leave empty and hit a button — the server will fetch it for you."></textarea>
+    <div class="status" id="status"></div>
+
+    <div class="btn-row">
+      <button class="btn primary" id="test-btn" onclick="runTest()">Test this bot</button>
+      <button class="btn" id="matrix-btn" onclick="runMatrix()">Test all bots</button>
+    </div>
+    <div class="err" id="err"></div>
+  </section>
+
+  <section class="panel" id="out">
+    <div class="empty">
+      <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M9 8V6a3 3 0 016 0v2"/><circle cx="9" cy="14" r="1"/><circle cx="15" cy="14" r="1"/></svg>
+      <h2>Test a URL against robots.txt</h2>
+      <p>Enter a URL, pick a crawler, paste or fetch robots.txt, then <b>Test this bot</b> for a single verdict with the exact deciding rule — or <b>Test all bots</b> to see every search and AI crawler at once.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    Open source · <a href="https://github.com/puneetindersingh/robots-txt-tester" target="_blank" rel="noopener">github.com/puneetindersingh/robots-txt-tester</a>
+    · MIT licensed. Built because Google took the original away.
+  </div>
+</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => (s==null?'':String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'));
+
+$('ua').addEventListener('change', () => {
+  $('ua-custom').style.display = $('ua').value === '__custom' ? '' : 'none';
+});
+function uaValue(){
+  return $('ua').value === '__custom' ? $('ua-custom').value.trim() : $('ua').value;
+}
+function payload(){
+  const robots_text = $('robots').value;
+  const test_url = $('url').value.trim();
+  return { robots_text, test_url, fetch_domain: robots_text.trim() ? '' : test_url };
+}
+
+function fetchRobots(){
+  const url = $('url').value.trim();
+  if(!url){ $('status').textContent = 'Enter a test URL first.'; return; }
+  const b = $('fetch-btn'); b.disabled = true; b.textContent = 'Fetching…';
+  fetch('/api/test', {method:'POST',headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ test_url:url, fetch_domain:url, user_agent:'*' })})
+    .then(r=>r.json()).then(d=>{
+      b.disabled=false; b.textContent="Fetch from URL's domain";
+      if(d.error){ $('status').textContent='Fetch failed: '+d.error; return; }
+      if(d.fetched){
+        $('status').textContent = `${d.fetched.url} — HTTP ${d.fetched.status}, ${d.fetched.length} bytes` + (d.fetched.length?'':' (empty = allow all)');
+      }
+    }).catch(e=>{ b.disabled=false; b.textContent="Fetch from URL's domain"; $('status').textContent='Error: '+e.message; });
+}
+
+function busy(btn, on, label){ btn.disabled=on; btn.textContent = on ? '…' : label; }
+
+function runTest(){
+  const ua = uaValue();
+  $('err').textContent='';
+  if(!$('url').value.trim()){ $('err').textContent='Enter a test URL.'; return; }
+  if(!ua){ $('err').textContent='Pick or enter a user-agent.'; return; }
+  const btn=$('test-btn'); busy(btn,true);
+  fetch('/api/test',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({ ...payload(), user_agent: ua })})
+    .then(r=>r.json()).then(d=>{
+      busy(btn,false,'Test this bot');
+      if(d.error){ $('err').textContent=d.error; return; }
+      renderSingle(d, ua);
+    }).catch(e=>{ busy(btn,false,'Test this bot'); $('err').textContent='Error: '+e.message; });
+}
+
+function runMatrix(){
+  $('err').textContent='';
+  if(!$('url').value.trim()){ $('err').textContent='Enter a test URL.'; return; }
+  const btn=$('matrix-btn'); busy(btn,true);
+  fetch('/api/matrix',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(payload())})
+    .then(r=>r.json()).then(d=>{
+      busy(btn,false,'Test all bots');
+      if(d.error){ $('err').textContent=d.error; return; }
+      renderMatrix(d);
+    }).catch(e=>{ busy(btn,false,'Test all bots'); $('err').textContent='Error: '+e.message; });
+}
+
+function fetchedNote(d){
+  return d.fetched ? `<div class="hint">Auto-fetched <code>${esc(d.fetched.url)}</code> — HTTP ${d.fetched.status}, ${d.fetched.length} bytes.</div>` : '';
+}
+
+function renderSingle(d, ua){
+  const ok = d.allowed;
+  const groupNote = d.ua_group
+    ? (d.ua_group.toLowerCase()!==ua.toLowerCase()
+        ? ` <span style="color:var(--muted)">(no <code>${esc(ua)}</code> group — fell back to <code>${esc(d.ua_group)}</code>)</span>`
+        : ` <span style="color:var(--muted)">(matched the <code>${esc(d.ua_group)}</code> group)</span>`)
+    : ` <span style="color:var(--muted)">(no applicable group)</span>`;
+  const rows = (d.evaluated||[]).map(r=>{
+    const isWin = d.matched_rule && r.directive===d.matched_rule.directive && r.pattern===d.matched_rule.pattern;
+    const cls = isWin ? ('win'+(ok?'':' blocked')) : '';
+    return `<tr class="${cls}">
+      <td class="${r.directive.toLowerCase()}">${r.directive}</td>
+      <td>${esc(r.pattern)||'<span style="color:var(--muted)">(empty)</span>'}</td>
+      <td style="text-align:right;color:var(--muted)">${r.specificity}</td></tr>`;
+  }).join('');
+  const evalBlock = (d.evaluated&&d.evaluated.length)
+    ? `<h3 class="sec">Matching rules in the "${esc(d.ua_group)}" group</h3>
+       <table><thead><tr><th>Directive</th><th>Pattern</th><th style="text-align:right">Specificity</th></tr></thead><tbody>${rows}</tbody></table>
+       <p class="hint">Highlighted = the winning rule. Longest pattern wins; on a tie, Allow wins.</p>`
+    : `<p class="hint" style="margin-top:16px">No path rule in the applicable group matched this URL — allowed by default.</p>`;
+  $('out').innerHTML = `
+    <div class="verdict ${ok?'ok':'no'}"><span class="tag">${ok?'ALLOWED':'BLOCKED'}</span>
+      <span>for <b>${esc(ua)}</b>${groupNote}</span></div>
+    <div class="reason">${esc(d.reason)}</div>
+    <div class="urlbar"><span class="k">URL:</span> ${esc(d.test_url)}</div>
+    ${evalBlock}${fetchedNote(d)}`;
+}
+
+function renderMatrix(d){
+  const group = (title, kind) => {
+    const rows = d.results.filter(r=>r.kind===kind).map(r=>`
+      <tr><td>${esc(r.user_agent)}</td>
+        <td><span class="pill ${r.allowed?'ok':'no'}">${r.allowed?'ALLOWED':'BLOCKED'}</span></td>
+        <td style="color:var(--muted)">${esc(r.ua_group||'—')}</td></tr>`).join('');
+    return `<h3 class="sec">${title}</h3>
+      <table><thead><tr><th>Crawler</th><th>Verdict</th><th>Group used</th></tr></thead><tbody>${rows}</tbody></table>`;
+  };
+  const blocked = d.results.filter(r=>!r.allowed).length;
+  $('out').innerHTML = `
+    <div class="verdict ${blocked?'no':'ok'}"><span class="tag">${blocked} / ${d.results.length}</span>
+      <span>${blocked?'crawlers are <b>blocked</b> from this URL':'all crawlers are <b>allowed</b>'}</span></div>
+    <div class="urlbar" style="margin-top:14px"><span class="k">URL:</span> ${esc(d.test_url)}</div>
+    ${group('Search engines','search')}
+    ${group('AI crawlers','ai')}
+    ${fetchedNote(d)}`;
+}
+</script>
+</body>
+</html>
