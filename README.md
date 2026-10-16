@@ -6,6 +6,10 @@ Google [sunset its Search Console robots.txt Tester in 2023](https://developers.
 
 No tracking, no sign-up, no API keys. Paste a `robots.txt` or let the server fetch it live, then test any URL against any crawler.
 
+![All-bots matrix: one URL tested against 21 search and AI crawlers, with the group each one obeys](docs/screenshot-matrix.png)
+
+![Single test: BLOCKED for Googlebot, with the exact rule that decided it](docs/screenshot-single.png)
+
 ## Why another one
 
 Most "robots.txt checkers" use Python's `urllib.robotparser`, which **does not support `*` and `$` wildcards** — so rules like `Disallow: /*?sessionid=` silently become no-ops and the checker says "allowed" when a real crawler would be blocked. This implements Google's actual matching rules instead:
@@ -66,6 +70,10 @@ robots.txt ──parse──> groups{ user-agent: {allow[], disallow[]} }
                           │
                     ALLOWED / BLOCKED + the deciding rule
 ```
+
+## More free tools
+
+An SEO crawler, the SEO Side Panel Chrome extension, a WordPress plugin and more from the same maker: **[puneetindersingh.github.io](https://puneetindersingh.github.io/)**
 
 ## License
 
